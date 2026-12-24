@@ -151,6 +151,18 @@ def test_eci_ecef_state_eop_roundtrip():
     assert eci_state == approx(ECI_STATE, abs=1e-6)
 
 
+@pytest.mark.parametrize("func", [pm.eci2ecef_state, pm.ecef2eci_state])
+def test_state_numpy_array(func):
+    np = pytest.importorskip("numpy")
+    states = np.outer(ECI_STATE, [1.0, 1.1, 1.2])
+
+    result = func(*states, UTC, force_non_astropy=True)
+
+    for i in range(states.shape[1]):
+        scalar = func(*states[:, i], UTC, force_non_astropy=True)
+        assert [component[i] for component in result] == approx(scalar)
+
+
 def test_stationary_ecef_point_has_nonzero_eci_velocity():
     xyz = pm.geodetic2ecef(28, -80, 100)
 
