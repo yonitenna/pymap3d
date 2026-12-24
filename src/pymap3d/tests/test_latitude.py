@@ -1,4 +1,4 @@
-from math import inf, radians
+from math import atan2, degrees, hypot, inf, radians
 
 import pymap3d as pm
 import pymap3d.rcurve as rcurve
@@ -168,3 +168,19 @@ def test_numpy_geodetic_parametric():
     pytest.importorskip("numpy")
     assert pm.geodetic2parametric([45, 0]) == approx([44.9037878, 0])
     assert pm.parametric2geodetic([44.9037878, 0]) == approx([45, 0])
+
+
+@pytest.mark.parametrize("lat", [-70, -22.5, 20, 45, 67.5])
+@pytest.mark.parametrize("alt", [0, 4e5, 2.02e7])
+def test_geoc2geod_ecef(lat, alt):
+    x, _, z = pm.geodetic2ecef(lat, 0, alt)
+
+    assert pm.geoc2geod(degrees(atan2(z, x)), hypot(x, z)) == approx(lat, abs=3e-6)
+
+
+def test_geodetic2conformal_array_with_pole():
+    np = pytest.importorskip("numpy")
+
+    clat = pm.geodetic2conformal(np.array([-90.0, -45.0, 0.0, 45.0, 90.0]))
+
+    assert clat == approx([-90, -44.80768406, 0, 44.80768406, 90], abs=1e-8)
